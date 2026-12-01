@@ -1,0 +1,31 @@
+[project]
+name = "superbalanca"
+version = "0.1.0"
+description = "Mensuracao objetiva do consumo alimentar hospitalar: captura por cartao de memoria, pesagem e pareamento pre/pos"
+readme = "README.md"
+authors = [
+    { name = "felipe-nantes", email = "196936081+felipe-nantes@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.5.5",
+    "opencv-python>=5.1.0.95",
+    "pillow>=13.0.0",
+    "qrcode>=8.2",
+]
+
+[project.scripts]
+sb = "superbalanca.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

@@ -1,0 +1,35 @@
+# ambiente e caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+
+# dados de pesquisa e mídia nunca entram no repositório
+dados/
+saida/
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.gif
+*.tif
+*.tiff
+*.webp
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.h264
+*.h265
+*.264
+*.265
+*.xlsx
+*.xls
+*.csv
+*.pdf
+*.zip
+*.db
+*.sqlite

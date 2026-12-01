@@ -1,0 +1,9 @@
+#!/bin/sh
+# Dados de pesquisa não entram no repositório: bloqueia imagem, vídeo, planilha, PDF e banco.
+blocked=$(git diff --cached --name-only --diff-filter=ACMR | grep -Ei '\.(jpe?g|png|bmp|gif|tiff?|webp|mp4|avi|mov|mkv|h26[45]|26[45]|xlsx?|csv|pdf|zip|db|sqlite)$')
+if [ -n "$blocked" ]; then
+  echo "Commit bloqueado: estes arquivos parecem dados ou mídia." >&2
+  echo "$blocked" >&2
+  echo "Guarde-os na pasta de dados, fora do repositório." >&2
+  exit 1
+fi
