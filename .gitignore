@@ -33,3 +33,6 @@ saida/
 *.zip
 *.db
 *.sqlite
+
+# configuração local de ferramentas
+.claude/

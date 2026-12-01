@@ -16,4 +16,10 @@ Entradas curtas, em ordem cronológica. Cada uma diz o que foi decidido e por qu
 
 **Sem banco de dados por enquanto.** Pastas por sessão com manifesto; planilha para a pesquisadora. Um banco só entra se o volume pedir.
 
+**Formulário sem servidor.** O formulário do celular é uma página única que guarda tudo no aparelho e exporta um `.zip` com `registros.json` e as fotos de segurança. Não há conta, login nem serviço de terceiros no caminho dos dados. O celular exporta tudo de novo a cada vez; na importação, vale a versão editada por último de cada registro.
+
+**Pareamento por ordem de horário.** Um PRÉ abre uma avaliação no seu cartão e o PÓS seguinte do mesmo cartão a fecha. O cartão pode ser reutilizado em outro dia sem misturar avaliações.
+
+**Peso digitado é a fonte da planilha por enquanto.** A coluna `fonte_do_peso` registra isso. Quando a leitura do visor existir, ela entra ao lado, e a divergência vira pendência.
+
 **Formato do cartão: a confirmar.** Ferramentas de código aberto relatam que a linha XM/iCSee grava fluxo H.264/H.265 com blocos proprietários intercalados. A inspeção conta esses códigos como diagnóstico; a conversão só será escrita depois de vermos um arquivo real.

@@ -184,6 +184,54 @@ def cmd_print_cards(args: argparse.Namespace) -> int:
     return 0
 
 
+# ---------------------------------------------------------------------------- registros
+
+
+def cmd_records_import(args: argparse.Namespace) -> int:
+    from . import records
+    from .ident import POS, PRE
+
+    session_dir = _data_root(args) / "sessoes" / card.session_name(args.sessao)
+    target, captures, problems = records.import_package(Path(args.pacote), session_dir)
+    counts = {phase: sum(1 for c in captures if c.phase == phase and not c.voided) for phase in (PRE, POS)}
+    print(f"Pacote guardado em {target}")
+    print(f"Registros válidos: {len(captures)} (PRÉ {counts[PRE]}, PÓS {counts[POS]})")
+    for problem in problems:
+        print(f"  pendência: {problem}")
+    return 0
+
+
+def cmd_sheet(args: argparse.Namespace) -> int:
+    from . import pairing, records, sheet
+
+    root = _data_root(args)
+    folders = [root / "sessoes" / card.session_name(name) for name in args.sessao] or [root / "sessoes"]
+    captures: list = []
+    problems: list[str] = []
+    for folder in folders:
+        if not folder.is_dir():
+            raise SystemExit(f"Pasta de sessão não encontrada: {folder}")
+        found, issues = records.load_folder(folder)
+        captures.extend(found)
+        problems.extend(issues)
+    if not captures:
+        raise SystemExit("Nenhum registro importado. Use 'sb registros importar' primeiro.")
+    evaluations = pairing.pair(captures, pairing.load_tares(root / "taras.csv"))
+    out_dir = _out_dir(args, "planilhas")
+    name = f"avaliacoes_{_stamp()}"
+    xlsx_path = sheet.write_xlsx(evaluations, out_dir / f"{name}.xlsx")
+    csv_path = sheet.write_csv(evaluations, out_dir / f"{name}.csv")
+    complete = sum(1 for e in evaluations if e.status == pairing.COMPLETE)
+    pending = sum(1 for e in evaluations if e.problems)
+    print(f"Avaliações: {len(evaluations)} (completas {complete}, incompletas {len(evaluations) - complete})")
+    print(f"Com pendências: {pending}")
+    for problem in problems:
+        print(f"  registro recusado: {problem}")
+    print(f"Planilha: {xlsx_path}")
+    print(f"CSV:      {csv_path}")
+    return 0
+
+
 # ------------------------------------------------------------------------------ cálculo
 
 
@@ -252,6 +300,22 @@ def build_parser() -> argparse.ArgumentParser:
     cards.add_argument("--saida", help="pasta de saída (padrão: <dados>/impressos)")
     cards.add_argument("--dados", help="pasta de dados")
     cards.set_defaults(run=cmd_print_cards)
+
+    registros = groups.add_parser("registros", help="registros do formulário do celular").add_subparsers(
+        dest="acao", required=True
+    )
+    rec_import = registros.add_parser("importar", help="guarda na sessão o pacote .zip exportado pelo formulário")
+    rec_import.add_argument("pacote")
+    rec_import.add_argument("--sessao", required=True, help="nome da sessão")
+    rec_import.add_argument("--dados", help="pasta de dados")
+    rec_import.set_defaults(run=cmd_records_import)
+
+    planilha = groups.add_parser("planilha", help="planilha das avaliações").add_subparsers(dest="acao", required=True)
+    sheet_cmd = planilha.add_parser("gerar", help="pareia PRÉ e PÓS, calcula o consumo e grava .xlsx e .csv")
+    sheet_cmd.add_argument("--sessao", action="append", default=[], help="sessão a incluir (repetível; padrão: todas)")
+    sheet_cmd.add_argument("--saida", help="pasta de saída (padrão: <dados>/planilhas)")
+    sheet_cmd.add_argument("--dados", help="pasta de dados")
+    sheet_cmd.set_defaults(run=cmd_sheet)
 
     calc = groups.add_parser("calcular", help="cálculo gravimétrico de uma refeição")
     calc.add_argument("--pre", type=float, required=True, help="peso pré-consumo, em gramas")

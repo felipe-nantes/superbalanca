@@ -29,7 +29,7 @@ Decisões fixas:
 | Bloco | O que entra | Precisa de imagem real? | Estado |
 | --- | --- | --- | --- |
 | 1. Fundação e teste da câmera | Repositório; comando `sb`; inspeção e importação do cartão; extração de quadros; medidas de imagem; alvo e cartões para imprimir; roteiro do teste | Só para executar em vídeo da câmera | Feito |
-| 2. Registros e operação | Formulário offline do celular; planilha e painel a partir dos registros; pareamento e cálculo gravimétrico; backup verificado | Não | A seguir |
+| 2. Registros e operação | Formulário offline do celular; planilha e painel a partir dos registros; pareamento e cálculo gravimétrico; backup verificado | Não | Formulário, importação e planilha feitos; faltam painel, backup e a publicação do formulário |
 | 3. Protocolo e documentos | POP, checklists de treinamento e de campo, manuais | Rascunho não; fechamento sim | A seguir |
 | 4. Pipeline de imagem | Conversão do formato real do cartão; separação de cenas; melhor quadro; leitura do visor; controle de qualidade | Sim: começa com o cartão do teste | Aguarda P1 |
 | 5. IA | Separação treino/avaliação por participante; linha de base e um modelo pequeno; relatório de erros | Sim: só com a coleta | Aguarda P4 |
