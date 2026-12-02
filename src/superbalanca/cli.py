@@ -258,6 +258,9 @@ def build_parser() -> argparse.ArgumentParser:
     calc.add_argument("--pos", type=float, required=True, help="peso pós-consumo, em gramas")
     calc.add_argument("--tara", type=float, required=True, help="tara do recipiente, em gramas")
     calc.set_defaults(run=cmd_compute)
+    from . import cli_platform
+
+    cli_platform.register(groups)
     return parser
 
 

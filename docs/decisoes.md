@@ -21,3 +21,17 @@ Entradas curtas, em ordem cronológica. Cada uma diz o que foi decidido e por qu
 ## 2026-12-02
 
 **Formulário do celular abandonado.** Não será usado. Saíram do projeto o formulário, a publicação dele na Vercel, a importação dos registros exportados por ele e o pareamento e a planilha montados a partir desses registros. O código continua no histórico do git (commits `8142890` e `dd8b6f4`).
+
+**Estrutura da apresentação adotada.** O sistema segue a arquitetura e o modelo de dados da apresentação: computador da coleta, API, PostgreSQL com as imagens como objetos, e painel. Cada refeição é um registro com `meal_id`, com medições PRÉ e PÓS, imagens, gravimetria, metadados para IA e eventos operacionais. Substitui "Sem banco de dados por enquanto".
+
+**Identificação sem cadastro prévio.** Não há como cadastrar participante nem refeição antes da coleta, e quem coleta é a equipe da HeatOn. A equipe usa os cartões reutilizáveis (`A001`) na foto; a refeição nasce do pareamento PRÉ→PÓS do mesmo cartão, em ordem de horário; o vínculo com o participante, o número da refeição e os dados de dieta é feito pela equipe no painel, depois da importação.
+
+**Imagens como objetos numa pasta local.** A imagem pública do MinIO não está mais disponível (Docker Hub e quay.io recusaram o download em 02/12/2026). As imagens ficam em `<dados>/plataforma/objetos`, endereçadas pelo SHA-256, atrás de uma interface de armazenamento de objetos: um servidor S3 entra no lugar sem mudar a API. A pasta de dados já entra no backup.
+
+**Medição é um evento de captura.** Com a câmera de cartão, um vídeo tem vários quadros da mesma bandeja. Cada medição reúne os quadros de um arquivo com o mesmo cartão e fase, e um deles é o escolhido. Quadros sem cartão lido ficam à parte, para a equipe ligar no painel.
+
+**Peso lido na imagem pela equipe, por enquanto.** Até existir a leitura automática do visor, escrita sobre as imagens reais, a equipe digita no painel o peso que vê no visor do quadro escolhido (`weight_source = equipe`). Nenhuma escolha automática de quadro: também depende das imagens reais.
+
+**Horário provisório pela data do arquivo.** O horário de cada quadro é a data de modificação do arquivo no cartão, preservada na importação. O pareamento depende dessa ordem; o horário real sai do formato do cartão, no bloco 4.
+
+**Portas locais.** Banco em 127.0.0.1:5433, API em 8350 e painel em 8351; a 8000 já estava ocupada neste computador. O painel roda sem estatísticas de uso e sem o botão de publicar na nuvem do Streamlit.

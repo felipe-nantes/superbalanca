@@ -8,10 +8,18 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
+    "fastapi>=0.165.0",
+    "httpx>=0.29.0",
     "numpy>=2.5.5",
     "opencv-python>=5.1.0.95",
     "pillow>=13.0.0",
+    "psycopg[binary]>=3.3.9",
+    "python-multipart>=0.0.34",
     "qrcode>=8.2",
+    "sqlalchemy>=2",
+    "streamlit>=1.68.0",
+    "uvicorn[standard]>=0.55.0",
 ]
 
 [project.scripts]
@@ -24,6 +32,8 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+# Aviso do próprio Starlette sobre o cliente de testes; não diz respeito ao projeto.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]
 
 [dependency-groups]
 dev = [

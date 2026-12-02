@@ -1,0 +1,26 @@
+# Banco da plataforma SuperBalança, aberto só para este computador (127.0.0.1:5433).
+# Os dados ficam no volume "banco" do Docker, fora do repositório.
+# A senha padrão é só para uso local; para trocar, defina SB_DB_PASSWORD antes de subir
+# e ajuste SB_DATABASE_URL no mesmo valor.
+name: superbalanca
+
+services:
+  banco:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: superbalanca
+      POSTGRES_USER: superbalanca
+      POSTGRES_PASSWORD: ${SB_DB_PASSWORD:-superbalanca-local}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U superbalanca -d superbalanca"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  banco:

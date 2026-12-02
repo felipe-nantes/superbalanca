@@ -2,11 +2,11 @@
 
 Sistema para mensuração objetiva do consumo alimentar de pacientes em dieta via oral: fotografia e pesagem antes e depois da refeição, com pareamento pelo código lido na própria imagem.
 
-**Estado atual:** estão prontos o teste da câmera (inspeção e importação do cartão, alvo e cartões para imprimir) e o cálculo gravimétrico. Tudo que depende de imagem — separação de cenas, leitura do visor da balança, modelo de visão computacional — será desenvolvido sobre as imagens reais da coleta.
+**Estado atual:** estão prontos o teste da câmera (inspeção e importação do cartão, alvo e cartões para imprimir), o cálculo gravimétrico e a plataforma de dados da apresentação: banco PostgreSQL, API, painel e envio das sessões do cartão. Tudo que depende de imagem — separação de cenas, leitura do visor da balança, modelo de visão computacional — será desenvolvido sobre as imagens reais da coleta.
 
 ## Instalação
 
-Requisitos: Python 3.12 ou mais novo, [uv](https://docs.astral.sh/uv/) e `ffmpeg`/`ffprobe` no PATH.
+Requisitos: Python 3.12 ou mais novo, [uv](https://docs.astral.sh/uv/), `ffmpeg`/`ffprobe` no PATH e, para a plataforma, o [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 ```bash
 git clone https://github.com/felipe-nantes/superbalanca.git
@@ -29,12 +29,49 @@ O último comando ativa o gancho que impede commit de imagem, vídeo, planilha e
 | `uv run sb imprimir alvo` | Gera o alvo de teste da câmera (PDF A4). |
 | `uv run sb imprimir cartoes --de 1 --ate 8` | Gera cartões de identificação dobráveis (PRÉ de um lado, PÓS do outro). |
 | `uv run sb calcular --pre 830 --pos 543.5 --tara 380` | Cálculo gravimétrico de uma refeição. |
+| `uv run sb plataforma subir` | Sobe o PostgreSQL no Docker e aplica as migrações do esquema. |
+| `uv run sb plataforma api` | Inicia a API em http://127.0.0.1:8350. |
+| `uv run sb plataforma painel` | Abre o painel em http://127.0.0.1:8351. |
+| `uv run sb enviar <sessão>` | Envia à plataforma uma sessão importada do cartão: quadros, leitura do cartão e medidas de qualidade; no fim, pareia. |
+| `uv run sb plataforma copiar-banco` | Grava uma cópia do banco (`pg_dump`) na pasta de dados. |
+| `uv run sb plataforma parar` | Para o banco. Os dados ficam no volume do Docker. |
 
-`sb video quadros` ainda não foi executado em vídeo real da câmera; o formato dos arquivos do cartão só será conhecido no primeiro teste.
+`sb video quadros` e `sb enviar` ainda não foram executados em vídeo real da câmera; o formato dos arquivos do cartão só será conhecido no primeiro teste.
+
+## Plataforma de dados
+
+Segue a arquitetura e o modelo de dados da apresentação. Cada refeição é uma unidade digital (`meal_id`) em que se penduram as medições PRÉ e PÓS, as imagens, a gravimetria, os metadados e os eventos operacionais.
+
+| Camada | Aqui |
+| --- | --- |
+| Aquisição | Câmera de cartão de memória, balança com o visor no quadro e cartão de identificação (`A001`, face PRÉ e face PÓS) |
+| Computador da coleta | `sb cartao importar` e `sb enviar`: extração dos quadros, leitura do cartão, medidas de qualidade |
+| Serviço | API FastAPI ([`api/app.py`](src/superbalanca/api/app.py)): ingestão, pareamento PRÉ→PÓS, gravimetria, exportação |
+| Persistência | PostgreSQL 16 no Docker, com esquema versionado (Alembic, pasta [`migrations/`](migrations)); imagens como objetos endereçados pelo SHA-256 |
+| Consumo | Painel Streamlit ([`dashboard.py`](src/superbalanca/dashboard.py)), que só fala com a API |
+
+Fluxo depois de cada coleta:
+
+1. `uv run sb plataforma subir`, `uv run sb plataforma api` e `uv run sb plataforma painel` (cada um em seu terminal; o banco continua no ar entre os dias).
+2. `uv run sb cartao importar <pasta do cartão> --sessao <nome>` e `uv run sb enviar <nome>`.
+3. No painel, em **Medições**: ligar ao cartão os quadros em que ele não foi lido, escolher o quadro de cada medição e informar o peso do visor lido na imagem.
+4. Em **Refeições**: ligar cada refeição ao participante (`P001`), ao número da refeição e aos dados de dieta, recipiente e falhas operacionais. A gravimetria é recalculada a cada mudança.
+5. Em **Exportar**: o banco pareado, uma linha por refeição, com os campos do modelo de dados e os códigos do contrato (`P001_R01_PRE`, `P001_P01_PRE`).
+
+O pareamento percorre as medições em ordem de horário: um PRÉ abre uma refeição no seu cartão e o PÓS seguinte do mesmo cartão a fecha. Não há cadastro prévio. A equipe liga a refeição ao participante no painel, depois da importação.
+
+Tudo escuta só em `127.0.0.1`. Variáveis de ambiente, todas opcionais:
+
+| Variável | Padrão |
+| --- | --- |
+| `SB_DATABASE_URL` | `postgresql+psycopg://superbalanca:superbalanca-local@127.0.0.1:5433/superbalanca` |
+| `SB_OBJECTS_ROOT` | `<dados>/plataforma/objetos` |
+| `SB_API_URL` | `http://127.0.0.1:8350` |
+| `SB_DB_PASSWORD` | `superbalanca-local` (senha do contêiner; ajuste `SB_DATABASE_URL` junto) |
 
 ## Onde ficam os dados
 
-Fora do repositório. O padrão é a pasta `dados` ao lado da pasta do repositório; a variável `SB_DATA_ROOT` muda o local. O programa recusa qualquer pasta de dados dentro do repositório.
+Fora do repositório. O padrão é a pasta `dados` ao lado da pasta do repositório; a variável `SB_DATA_ROOT` muda o local. O programa recusa qualquer pasta de dados dentro do repositório. O banco fica no volume `superbalanca_banco` do Docker; `sb plataforma copiar-banco` grava cópias dele na pasta de dados.
 
 ```
 dados/
@@ -44,6 +81,9 @@ dados/
   sessoes/<nome>/
     bruto/           cópia intocada do cartão, somente leitura
     manifesto.json   lista de arquivos com SHA-256
+  plataforma/
+    objetos/         imagens enviadas à plataforma, por SHA-256
+    copias-do-banco/ cópias do banco (pg_dump)
 ```
 
 ## Regras do projeto
@@ -64,4 +104,4 @@ dados/
 uv run pytest
 ```
 
-Os testes cobrem lógica pura (códigos, cálculo gravimétrico e manifesto de arquivos) e conferem que os impressos gerados têm marcadores legíveis e escala correta.
+Os testes cobrem lógica pura (códigos, cálculo gravimétrico, manifesto de arquivos, pareamento e regras da API) e conferem que os impressos gerados têm marcadores legíveis e escala correta. Os testes da API usam SQLite em memória; com `SB_TEST_DATABASE_URL` apontando para uma base PostgreSQL descartável, rodam no PostgreSQL.
