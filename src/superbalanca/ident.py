@@ -8,8 +8,7 @@ Padrão do contrato (item 3.8):
 
 O cartão de identificação que aparece na foto carrega dois marcadores ArUco:
 um com o número da avaliação (dicionário 5x5 de 1000) e um com a fase
-(dicionário 4x4 de 50). O número da avaliação é ligado ao participante e à
-refeição pelo formulário do celular.
+(dicionário 4x4 de 50).
 """
 
 from __future__ import annotations
@@ -113,7 +112,7 @@ _LABEL_RE = re.compile(r"^A(\d{3})-(PRE|POS)$")
 
 
 def parse_card_label(text: str) -> CardId:
-    """Lê o texto do cartão (``A017-PRE``), como digitado no formulário ou lido do QR."""
+    """Lê o texto do cartão (``A017-PRE``), como impresso no QR."""
     match = _LABEL_RE.match(text.strip().upper())
     if not match:
         raise ValueError(f"rótulo de cartão fora do padrão A000-PRE: {text!r}")

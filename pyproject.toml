@@ -10,7 +10,6 @@ requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.5.5",
     "opencv-python>=5.1.0.95",
-    "openpyxl>=3.1.5",
     "pillow>=13.0.0",
     "qrcode>=8.2",
 ]

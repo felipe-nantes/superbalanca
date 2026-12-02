@@ -11,25 +11,23 @@ Decisões fixas:
 1. **Câmera:** Orbitronic Série EA, bateria/baixo consumo, app iCSee.
 2. **As imagens saem pelo cartão microSD** e são importadas no computador depois da coleta.
 3. **O peso é lido da própria foto** (visor da balança dentro do quadro).
-4. **No hospital, o registro é feito em formulário no celular.**
-5. **Só imagens reais.**
+4. **Só imagens reais.**
 
 ## Arquitetura
 
 - Captura offline, processamento em lote no computador.
 - Cada quadro é um registro completo: alimento, visor da balança e cartão de identificação. O pareamento pré/pós é pelo código lido na imagem.
-- Cartão numerado por avaliação (`A001`), com face PRÉ e face PÓS: dois marcadores ArUco para a câmera, QR para o celular. Etiqueta com o mesmo número no recipiente.
-- O formulário pede também o peso digitado e uma foto de segurança. A revisão humana cobre as divergências entre o peso lido e o digitado.
+- Cartão numerado por avaliação (`A001`), com face PRÉ e face PÓS: dois marcadores ArUco para a câmera e um QR com o mesmo número. Etiqueta com o mesmo número no recipiente.
 - Placa-base com marcadores nos cantos, encaixes da balança e do cartão, e luz própria difusa.
 - Quadros-chave do vídeo (ou fotos, se a câmera gravar foto no cartão) como fonte das imagens.
-- Dados fora do repositório: pastas por sessão com manifesto, planilha para a pesquisadora, relatórios em HTML.
+- Dados fora do repositório: pastas por sessão com manifesto e relatórios em HTML.
 
 ## Ordem de execução
 
 | Bloco | O que entra | Precisa de imagem real? | Estado |
 | --- | --- | --- | --- |
 | 1. Fundação e teste da câmera | Repositório; comando `sb`; inspeção e importação do cartão; extração de quadros; medidas de imagem; alvo e cartões para imprimir; roteiro do teste | Só para executar em vídeo da câmera | Feito |
-| 2. Registros e operação | Formulário offline do celular; planilha e painel a partir dos registros; pareamento e cálculo gravimétrico; backup verificado | Não | Formulário publicado; importação e planilha feitas; faltam painel e backup |
+| 2. Registros e operação | Registro de cada refeição; pareamento PRÉ/PÓS e cálculo gravimétrico; painel; backup verificado | Não | A refazer: o formulário do celular foi abandonado em 02/12 |
 | 3. Protocolo e documentos | POP, checklists de treinamento e de campo, manuais | Rascunho não; fechamento sim | A seguir |
 | 4. Pipeline de imagem | Conversão do formato real do cartão; separação de cenas; melhor quadro; leitura do visor; controle de qualidade | Sim: começa com o cartão do teste | Aguarda P1 |
 | 5. IA | Separação treino/avaliação por participante; linha de base e um modelo pequeno; relatório de erros | Sim: só com a coleta | Aguarda P4 |
@@ -50,7 +48,7 @@ Decisões fixas:
 | --- | --- |
 | Visor pequeno demais para a lente | Balança escolhida pelo visor: dígitos grandes, posição fixa perto do centro do quadro |
 | Recipiente encobre o visor | Verificado em P1; balança com visor destacado se preciso |
-| Captura pré perdida sem ninguém notar | Peso digitado e foto de segurança em toda captura |
+| Captura pré perdida sem ninguém notar | A definir: com cartão de memória, a falha só aparece no computador |
 | Infravermelho apaga o LCD; reflexos | Luz própria difusa; modo colorido forçado |
 | Áudio, mãos e leito no vídeo; nuvem do app | Microfone e nuvem desligados; áudio nunca extraído; só os quadros escolhidos entram no banco |
 | Itens diferentes entre pré e pós (tampa, talher) | Regra no POP; alerta quando o pós pesa mais que o pré |
