@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141a1b">
+<meta name="robots" content="noindex, nofollow">
 <title>SuperBalança · registro de coleta</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
@@ -65,6 +66,7 @@
 "use strict";
 /* Formulário de coleta. Tudo fica no aparelho (IndexedDB) e sai por exportação de arquivo. */
 
+const VERSAO = "2026-12-02.2";
 const LISTAS_PADRAO = {
   tipos: ["Desjejum", "Colação", "Almoço", "Lanche", "Jantar", "Ceia"],
   dietas: ["Geral", "Branda", "Pastosa", "Líquida"],
@@ -160,6 +162,17 @@ async function lerQrDoCartao(arquivo) {
   return null;
 }
 
+/* ---------- uso sem internet ---------- */
+async function mostrarSemInternet() {
+  const alvo = $("#semInternet", tela); if (!alvo) return;
+  let guardado = false;
+  try {
+    const registro = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
+    guardado = Boolean(registro && registro.active && await caches.match(new URL("./", location.href).href));
+  } catch (erro) { guardado = false; }
+  alvo.textContent = guardado ? "Guardado neste aparelho: abre sem internet." : "Ainda não guardado para uso sem internet. Abra o formulário mais uma vez com internet antes da coleta.";
+}
+
 /* ---------- telas ---------- */
 async function telaInicio(aviso = "") {
   const registros = await todosRegistros(), hoje = diaDe(agoraIso());
@@ -180,7 +193,9 @@ async function telaInicio(aviso = "") {
       <div class="item"><span><b>A${tres(r.cartao)}</b> · P${tres(r.participante)} · ${gramas(r.peso_digitado_g)} · ${horaDe(r.registrado_em)}</span>
       <button data-pos="${r.cartao}">PÓS</button></div>`).join("") : `<p class="muted">Nenhuma refeição aguardando.</p>`}</div>
     <div class="row"><button data-ir="LISTA">Registros</button><button data-ir="EXPORTAR">Exportar</button></div>
-    <button data-ir="CONFIG">Configurar</button>`;
+    <button data-ir="CONFIG">Configurar</button>
+    <p class="muted" id="semInternet"></p>`;
+  mostrarSemInternet();
   tela.onclick = (evento) => {
     const alvo = evento.target.closest("button"); if (!alvo) return;
     if (alvo.dataset.pos) return telaCaptura("POS", { cartao: Number(alvo.dataset.pos) });
@@ -398,7 +413,7 @@ function montarZip(entradas) {
 function paraCsv(registros) {
   const colunas = ["id", "cartao", "fase", "participante", "refeicao", "peso_digitado_g", "tipo_refeicao", "dieta", "consistencia", "recipiente", "tara_g", "operador", "registrado_em", "atualizado_em", "situacao", "questionario_aplicado", "intercorrencias", "observacao", "foto", "anulado"];
   const celula = (valor) => { const texto = Array.isArray(valor) ? valor.join("; ") : String(valor ?? ""); return /[",;\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto; };
-  return "﻿" + [colunas.join(","), ...registros.map((r) => colunas.map((c) => celula(r[c])).join(","))].join("\r\n") + "\r\n";
+  return "\uFEFF" + [colunas.join(","), ...registros.map((r) => colunas.map((c) => celula(r[c])).join(","))].join("\r\n") + "\r\n";
 }
 async function montarPacote(dia) {
   const config = lerConfig(), todos = await todosRegistros();
@@ -450,7 +465,7 @@ function telaConfig() {
   tela.innerHTML = `<h1>Configurar</h1>
     <form novalidate>
       <label>Operador <span class="hint">código, sem nome completo. Exemplo: OP1</span><input name="operador" type="text" value="${escapar(config.operador)}" autocomplete="off"></label>
-      <p class="muted">Aparelho: ${escapar(config.aparelho)}</p>
+      <p class="muted">Aparelho: ${escapar(config.aparelho)} · versão do formulário: ${VERSAO}</p>
       <h2>Listas</h2><p class="muted">Um item por linha. Ajuste conforme o protocolo do estudo.</p>
       ${Object.keys(ROTULOS_LISTA).map((chave) => `<label>${ROTULOS_LISTA[chave]}<textarea name="${chave}">${escapar(config.listas[chave].join("\n"))}</textarea></label>`).join("")}
       <button class="big pre" type="submit">Salvar configuração</button>
@@ -472,7 +487,10 @@ function telaConfig() {
   try { banco = await abrirBanco(); } catch (erro) { tela.innerHTML = `<p class="note">Não foi possível abrir o armazenamento deste navegador: ${escapar(erro && erro.message)}</p>`; return; }
   mostrarQuem(); telaInicio();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-  if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.ready.then(() => mostrarSemInternet());
+  }
 })();
 </script>
 </body>

@@ -23,3 +23,9 @@ Entradas curtas, em ordem cronológica. Cada uma diz o que foi decidido e por qu
 **Peso digitado é a fonte da planilha por enquanto.** A coluna `fonte_do_peso` registra isso. Quando a leitura do visor existir, ela entra ao lado, e a divergência vira pendência.
 
 **Formato do cartão: a confirmar.** Ferramentas de código aberto relatam que a linha XM/iCSee grava fluxo H.264/H.265 com blocos proprietários intercalados. A inspeção conta esses códigos como diagnóstico; a conversão só será escrita depois de vermos um arquivo real.
+
+## 2026-12-02
+
+**Formulário publicado na Vercel.** Endereço: https://superbalanca-formulario.vercel.app. A página continua estática: registros e fotos ficam no aparelho e só saem pelo arquivo exportado. O `vercel.json` aplica uma política de segurança que bloqueia qualquer conexão externa, além de `noindex` e `no-referrer`. A publicação sai pela CLI da Vercel, a partir de uma cópia da pasta `formulario/` fora do repositório. Motivo: não ligar o GitHub ao projeto, porque essa integração não foi autorizada e a Vercel passaria a publicar a cada push.
+
+**Instalação do service worker tolerante a falhas.** Nos testes no Chrome, a gravação do cache durante a instalação falhou de forma intermitente (`Entry already exists`, 2 de 6 execuções). Com `addAll`, uma falha derrubava a instalação inteira: o formulário não abriria sem internet, e ninguém saberia. Mudanças: cada arquivo é guardado separadamente, com até três tentativas; só respostas bem-sucedidas substituem a cópia guardada; e a tela inicial informa se o formulário já está guardado no aparelho.
