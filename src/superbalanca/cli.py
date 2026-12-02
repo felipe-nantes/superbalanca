@@ -184,6 +184,62 @@ def cmd_print_cards(args: argparse.Namespace) -> int:
     return 0
 
 
+# ------------------------------------------------------------------------------- backup
+
+
+def cmd_backup_copy(args: argparse.Namespace) -> int:
+    from . import backup, cli_platform
+
+    source = _data_root(args)
+    database_missing = False
+    if not args.sem_banco:
+        if cli_platform.database_running():
+            dump, changed = cli_platform.dump_database(source)
+            state = "copiado para" if changed else "sem mudanças desde a última cópia:"
+            print(f"Banco {state} {dump} ({report.human_bytes(dump.stat().st_size)})")
+        else:
+            database_missing = True
+            print(
+                "Atenção: o banco da plataforma não está no ar. Este backup leva só a cópia do banco que já estava "
+                "na pasta de dados. Suba com 'sb plataforma subir' e repita, ou use --sem-banco."
+            )
+    result = backup.make_backup(source, Path(args.destino), check_all=args.conferir_tudo)
+    print(f"Pasta de dados: {source}")
+    print(f"Backup:         {result.root}")
+    if result.same_disk:
+        print("Atenção: o backup está no mesmo disco da pasta de dados. Protege contra apagamento, não contra perda do disco.")
+    print(f"Novos: {len(result.new)} · alterados: {len(result.changed)} · iguais: {result.unchanged}")
+    print(f"Copiado e conferido por SHA-256: {report.human_bytes(result.copied_bytes)}")
+    if result.changed:
+        print(f"Versões anteriores dos alterados: {result.versions_dir}")
+    if result.repaired:
+        print(f"Cópias do backup refeitas: {len(result.repaired)}")
+        for item in result.repaired:
+            print(f"  {item}")
+    if result.only_in_backup:
+        print(f"Só no backup, não estão mais na pasta de dados: {len(result.only_in_backup)}")
+        for item in result.only_in_backup[:20]:
+            print(f"  {item}")
+        if len(result.only_in_backup) > 20:
+            print("  ...")
+    for error in result.errors:
+        print(f"ERRO {error}")
+    return 1 if result.errors or database_missing else 0
+
+
+def cmd_backup_verify(args: argparse.Namespace) -> int:
+    from . import backup
+
+    total, found = backup.verify_backup(Path(args.destino))
+    if not found:
+        print(f"Backup íntegro: {total} arquivos conferidos por SHA-256.")
+        return 0
+    print(f"Divergências ({len(found)}) no backup de {total} arquivos:")
+    for line in found:
+        print(f"  {line}")
+    return 1
+
+
 # ------------------------------------------------------------------------------ cálculo
 
 
@@ -252,6 +308,21 @@ def build_parser() -> argparse.ArgumentParser:
     cards.add_argument("--saida", help="pasta de saída (padrão: <dados>/impressos)")
     cards.add_argument("--dados", help="pasta de dados")
     cards.set_defaults(run=cmd_print_cards)
+
+    copia = groups.add_parser("backup", help="backup verificado da pasta de dados").add_subparsers(
+        dest="acao", required=True
+    )
+    bk_copy = copia.add_parser("copiar", help="copia o que é novo ou mudou e confere cada cópia por SHA-256")
+    bk_copy.add_argument("destino", help="pasta ou disco de destino; o backup fica em <destino>/superbalanca-backup")
+    bk_copy.add_argument(
+        "--conferir-tudo", action="store_true", help="recalcula o SHA-256 de todos os arquivos e refaz cópias estragadas"
+    )
+    bk_copy.add_argument("--dados", help="pasta de dados")
+    bk_copy.add_argument("--sem-banco", action="store_true", help="não grava antes a cópia do banco da plataforma")
+    bk_copy.set_defaults(run=cmd_backup_copy)
+    bk_verify = copia.add_parser("conferir", help="confere o backup contra o manifesto")
+    bk_verify.add_argument("destino", help="o mesmo destino usado em 'sb backup copiar'")
+    bk_verify.set_defaults(run=cmd_backup_verify)
 
     calc = groups.add_parser("calcular", help="cálculo gravimétrico de uma refeição")
     calc.add_argument("--pre", type=float, required=True, help="peso pré-consumo, em gramas")

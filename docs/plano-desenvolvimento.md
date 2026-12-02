@@ -33,7 +33,7 @@ Modelo de dados: participante → refeição (`meal_id`) → medições PRÉ e P
 | Bloco | O que entra | Precisa de imagem real? | Estado |
 | --- | --- | --- | --- |
 | 1. Fundação e teste da câmera | Repositório; comando `sb`; inspeção e importação do cartão; extração de quadros; medidas de imagem; alvo e cartões para imprimir; roteiro do teste | Só para executar em vídeo da câmera | Feito |
-| 2. Plataforma de dados | Banco com o modelo da apresentação; API; painel; envio das sessões; cópia do banco; backup verificado da pasta de dados | Não para a estrutura; sim para exercitar o fluxo inteiro | Feito e conferido com o banco vazio, exceto o backup verificado; o fluxo completo roda no primeiro cartão real |
+| 2. Plataforma de dados | Banco com o modelo da apresentação; API; painel; envio das sessões; cópia do banco; backup verificado da pasta de dados | Não para a estrutura; sim para exercitar o fluxo inteiro | Feito e conferido com o banco vazio, inclusive backup e restauração; o fluxo completo roda no primeiro cartão real |
 | 3. Protocolo e documentos | POP, checklists de treinamento e de campo, manuais | Rascunho não; fechamento sim | A seguir |
 | 4. Pipeline de imagem | Conversão do formato real do cartão; horário real de cada arquivo; separação de cenas; escolha do quadro; leitura do visor; controle de qualidade | Sim: começa com o cartão do teste | Aguarda P1 |
 | 5. IA | Separação treino/avaliação por participante; linha de base e um modelo pequeno; relatório de erros | Sim: só com a coleta | Aguarda P4 |
@@ -61,7 +61,7 @@ Modelo de dados: participante → refeição (`meal_id`) → medições PRÉ e P
 | Cartão não abre no Windows | Baixar os arquivos pela rede local ou exportar pelo app |
 | Formato proprietário nos arquivos | Inspeção mostra os bytes; conversão escrita sobre o arquivo real |
 | Horário dos quadros vem da data do arquivo | Provisório; o horário real sai do formato do cartão no bloco 4 |
-| Banco só no volume do Docker | `sb plataforma copiar-banco` grava cópias na pasta de dados, que entra no backup |
+| Banco só no volume do Docker | `sb backup copiar` grava antes a cópia do banco na pasta de dados e guarda as versões anteriores; restauração testada |
 | Imagem pública do MinIO indisponível | Objetos numa pasta local com a mesma interface; S3 ou MinIO entram quando a TI do hospital definir |
 
 ## Pendências com a pesquisadora

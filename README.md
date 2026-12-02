@@ -33,8 +33,10 @@ O último comando ativa o gancho que impede commit de imagem, vídeo, planilha e
 | `uv run sb plataforma api` | Inicia a API em http://127.0.0.1:8350. |
 | `uv run sb plataforma painel` | Abre o painel em http://127.0.0.1:8351. |
 | `uv run sb enviar <sessão>` | Envia à plataforma uma sessão importada do cartão: quadros, leitura do cartão e medidas de qualidade; no fim, pareia. |
-| `uv run sb plataforma copiar-banco` | Grava uma cópia do banco (`pg_dump`) na pasta de dados. |
+| `uv run sb plataforma copiar-banco` | Grava a cópia do banco (`pg_dump`) em `dados/plataforma/banco/superbalanca.sql`. |
 | `uv run sb plataforma parar` | Para o banco. Os dados ficam no volume do Docker. |
+| `uv run sb backup copiar <destino>` | Grava a cópia do banco e copia a pasta de dados para `<destino>/superbalanca-backup`, conferindo cada arquivo por SHA-256. Nada é apagado no destino. |
+| `uv run sb backup conferir <destino>` | Confere o backup contra o manifesto: arquivos faltando, alterados ou com cópia interrompida. |
 
 `sb video quadros` e `sb enviar` ainda não foram executados em vídeo real da câmera; o formato dos arquivos do cartão só será conhecido no primeiro teste.
 
@@ -57,6 +59,7 @@ Fluxo depois de cada coleta:
 3. No painel, em **Medições**: ligar ao cartão os quadros em que ele não foi lido, escolher o quadro de cada medição e informar o peso do visor lido na imagem.
 4. Em **Refeições**: ligar cada refeição ao participante (`P001`), ao número da refeição e aos dados de dieta, recipiente e falhas operacionais. A gravimetria é recalculada a cada mudança.
 5. Em **Exportar**: o banco pareado, uma linha por refeição, com os campos do modelo de dados e os códigos do contrato (`P001_R01_PRE`, `P001_P01_PRE`).
+6. `uv run sb backup copiar <disco externo>` (veja [Backup](#backup)).
 
 O pareamento percorre as medições em ordem de horário: um PRÉ abre uma refeição no seu cartão e o PÓS seguinte do mesmo cartão a fecha. Não há cadastro prévio. A equipe liga a refeição ao participante no painel, depois da importação.
 
@@ -71,7 +74,7 @@ Tudo escuta só em `127.0.0.1`. Variáveis de ambiente, todas opcionais:
 
 ## Onde ficam os dados
 
-Fora do repositório. O padrão é a pasta `dados` ao lado da pasta do repositório; a variável `SB_DATA_ROOT` muda o local. O programa recusa qualquer pasta de dados dentro do repositório. O banco fica no volume `superbalanca_banco` do Docker; `sb plataforma copiar-banco` grava cópias dele na pasta de dados.
+Fora do repositório. O padrão é a pasta `dados` ao lado da pasta do repositório; a variável `SB_DATA_ROOT` muda o local. O programa recusa qualquer pasta de dados dentro do repositório. O banco fica no volume `superbalanca_banco` do Docker; o backup grava antes uma cópia dele na pasta de dados.
 
 ```
 dados/
@@ -83,8 +86,29 @@ dados/
     manifesto.json   lista de arquivos com SHA-256
   plataforma/
     objetos/         imagens enviadas à plataforma, por SHA-256
-    copias-do-banco/ cópias do banco (pg_dump)
+    banco/           cópia do banco (superbalanca.sql, pg_dump)
 ```
+
+## Backup
+
+Depois de cada dia de coleta, com o disco externo conectado (aqui, `E:\`):
+
+```powershell
+uv run sb backup copiar E:\
+uv run sb backup conferir E:\
+```
+
+O backup grava antes a cópia do banco e copia a pasta de dados inteira para `E:\superbalanca-backup`. O que é novo ou mudou vai para `atual/`, conferido por SHA-256 e somente leitura. A versão anterior de um arquivo alterado vai para `versoes/<data-hora>/`. Nada é apagado no destino. Sem o banco no ar, o comando avisa e termina com erro; `--sem-banco` dispensa a cópia do banco. Um backup no mesmo disco da pasta de dados protege contra apagamento, não contra perda do disco.
+
+Para restaurar o banco numa base nova, sem tocar na atual:
+
+```powershell
+docker compose -f infra/docker-compose.yml exec -T banco createdb -U superbalanca superbalanca_restaurado
+docker compose -f infra/docker-compose.yml cp E:\superbalanca-backup\atual\plataforma\banco\superbalanca.sql banco:/tmp/restaurar.sql
+docker compose -f infra/docker-compose.yml exec -T banco psql -U superbalanca -d superbalanca_restaurado -v ON_ERROR_STOP=1 -f /tmp/restaurar.sql
+```
+
+As imagens estão em `atual/plataforma/objetos`; basta copiá-las de volta para `dados/plataforma/objetos`.
 
 ## Regras do projeto
 
